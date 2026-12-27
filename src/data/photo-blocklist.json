@@ -1,0 +1,17 @@
+{
+  "yangzhou-7": "*", "zhoushan-3": ["Penghu"], "xiamen-10": "*",
+  "nanchang-5": ["Summer Palace", "Suzhou"], "jiujiang-4": "*", "jinan-8": "*",
+  "qingdao-7": ["Schwäbisch", "Rauchenödt"], "luoyang-12": ["Guangzhou"],
+  "shiyan-4": ["Fuzhou"], "shiyan-5": "*", "shiyan-7": "*", "shiyan-8": "*",
+  "tianjin-7": ["Allahabad"], "qinhuangdao-7": "*", "jinzhong-4": ["Xide"], "harbin-6": "*",
+  "lanzhou-6": ["Intersection"], "lanzhou-7": "*", "tianshui-6": "*",
+  "xining-6": "*", "xining-7": ["Wien"], "haixi-3": "*", "haixi-4": ["Nunavut", "Dunhuang"],
+  "yinchuan-8": "*", "zhongwei-2": ["Tien Shan"], "zhongwei-3": "*", "zhongwei-4": "*", "zhongwei-6": "*",
+  "kashgar-6": "*", "kashgar-8": "*", "yili-7": "*", "yili-10": "*",
+  "xiangxi-4": ["Industrial Park"], "xiangxi-5": "*", "xiangxi-6": "*",
+  "guangzhou-10": ["Ooty"], "nanning-6": "*", "nanning-8": "*",
+  "beihai-4": "*", "beihai-6": "*", "beihai-7": "*", "sanya-3": ["Guigang"], "sanya-10": "*",
+  "ganzi-6": ["Kaduna"], "guiyang-7": ["Guizhouichthyosaurus"], "qiandongnan-6": "*",
+  "xishuangbanna-7": ["buchananii", "malaanonan"], "lhasa-7": ["Dharamsala"],
+  "tianshui-3": ["天水南郭寺", "废弃三线工厂"], "tianshui-5": ["天水南郭寺"]
+}

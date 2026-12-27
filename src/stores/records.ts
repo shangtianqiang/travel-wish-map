@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { toRaw } from 'vue'
 import type { AttractionStatus, RecordType, TravelRecord } from '../types'
+import { today } from '../utils/date'
 import { db } from './db'
 
 const newId = (): string =>
@@ -15,6 +16,10 @@ const newId = (): string =>
 export const useRecordsStore = defineStore('records', {
   state: () => ({
     records: [] as TravelRecord[],
+    /** attractionId -> 用户选的封面 key */
+    covers: new Map<string, string>(),
+    /** 直接标记去过的城市 */
+    cityMarks: new Set<string>(),
     loaded: false,
   }),
 
@@ -40,34 +45,18 @@ export const useRecordsStore = defineStore('records', {
         return 'wish'
       }
     },
-
-    litAttractionIds(): Set<string> {
-      return new Set(this.records.filter((r) => r.type === 'visit').map((r) => r.attractionId))
-    },
-
-    wishAttractionIds(): Set<string> {
-      return new Set(this.records.filter((r) => r.type === 'wish').map((r) => r.attractionId))
-    },
-
-    /** 每个城市的点亮进度（仅含有景点的城市） */
-    cityProgress(): (countOf: (cityId: string) => number) => Map<string, { lit: number; total: number }> {
-      return (countOf) => {
-        const map = new Map<string, { lit: number; total: number }>()
-        for (const r of this.records) {
-          if (r.type !== 'visit') continue
-          const cityId = r.attractionId.split('-').slice(0, -1).join('-')
-          const cur = map.get(cityId) || { lit: 0, total: countOf(cityId) }
-          cur.lit += 1
-          map.set(cityId, cur)
-        }
-        return map
-      }
-    },
   },
 
   actions: {
     async load() {
-      this.records = await db.records.toArray()
+      const [records, covers, marks] = await Promise.all([
+        db.records.toArray(),
+        db.covers.toArray(),
+        db.cityMarks.toArray(),
+      ])
+      this.records = records
+      this.covers = new Map(covers.map((c) => [c.attractionId, c.key]))
+      this.cityMarks = new Set(marks.map((m) => m.cityId))
       this.loaded = true
     },
 
@@ -100,7 +89,7 @@ export const useRecordsStore = defineStore('records', {
         id: newId(),
         attractionId: input.attractionId,
         type: 'visit',
-        date: input.date || new Date().toISOString().slice(0, 10),
+        date: input.date || today(),
         note: input.note?.trim() || undefined,
         photos,
         createdAt: Date.now(),
@@ -112,6 +101,17 @@ export const useRecordsStore = defineStore('records', {
         .filter((r) => r.type === 'wish')
         .first()
       if (wish) await db.records.delete(wish.id)
+      await this.load()
+    },
+
+    async setCover(attractionId: string, key: string) {
+      await db.covers.put({ attractionId, key })
+      this.covers.set(attractionId, key)
+    },
+
+    async setCityMark(cityId: string, visited: boolean) {
+      if (visited) await db.cityMarks.put({ cityId, createdAt: Date.now() })
+      else await db.cityMarks.delete(cityId)
       await this.load()
     },
 

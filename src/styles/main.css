@@ -1,244 +1,39 @@
-@import "tailwindcss";
+:root {
+  --ink: #111;
+  --ink-2: #565d63;
+  --paper: #fff;
+  --land: #e3e8ea;
+  --land-2: #eef1f2;
+  --line: #d5dbde;
+  --been: #ffd800;
+  --been-hover: #ffe75c;
+  /* 点阵：去过 / 同省 / 没去 / 浅底 */
+  --dot: #5a7d9f;
+  --dot-near: #c2d2e0;
+  --dot-off: #e0e3e6;
+  --dot-wash: #e8eef4;
+  --danger: #c4281c;
+  --font: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+}
+*, ::before, ::after { box-sizing: border-box; }
+* { margin: 0; }
+body { font: 15px/1.55 var(--font); color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+button, input, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+a { color: inherit; }
+ul { list-style: none; padding: 0; }
+:focus-visible { outline: 3px solid #1673ff; outline-offset: 2px; }
+svg :focus { outline: none; }
 
-/* ============ 主题变量：夜光金（默认） ============ */
-:root,
-[data-theme='night'] {
-  --c-bg: #070d18;
-  --c-surface: #0b1220;
-  --c-surface-2: #101a2e;
-  --c-line-tint: #ffffff;
-  --c-text-1: #dbe4f3;
-  --c-text-2: #94a3b8;
-  --c-text-dim: #64748b;
-  --c-accent: #f6c453;
-  --c-accent-soft: #ffe9a3;
-  --c-on-accent: #0b1220;
-  --c-accent-soft-bg: rgba(246, 196, 83, 0.12);
-  --c-wish: #f0a35e;
-  --c-card-border: rgba(246, 196, 83, 0.25);
-  --c-card-glow: rgba(246, 196, 83, 0.08);
-  --c-card-solid: #101a2e;
-  --c-label-bg: rgba(11, 18, 32, 0.85);
-  --c-glow-core: #ffe9a3;
-  --c-glow-halo: rgba(255, 215, 122, 0.6);
-  --c-glow-shadow: rgba(255, 215, 122, 0.95);
-  --c-wish-shadow: rgba(240, 163, 94, 0.8);
-  --c-city-glow: rgba(246, 196, 83, 0.6);
-  --c-prov-glow: rgba(246, 196, 83, 0.35);
-  --c-dot-none: #6d84ab;
-  --c-dot-wish: #f0a35e;
-  --c-dot-lit: #f6c453;
-}
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 20px; border-radius: 99px; font-weight: 600; white-space: nowrap; }
+.btn-main { background: var(--been); color: var(--ink); }
+.btn-main:hover { background: var(--been-hover); }
+.btn-main:disabled { opacity: .6; cursor: default; }
+.btn-line { border: 1.5px solid currentColor; }
+.btn-line:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.link { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.link:hover { text-decoration-thickness: 2px; }
 
-/* ============ 水墨江南（亮色宣纸） ============ */
-[data-theme='ink'] {
-  --c-bg: #f4eddc;
-  --c-surface: #faf5e9;
-  --c-surface-2: #efe7d2;
-  --c-line-tint: #3a362e;
-  --c-text-1: #3a362e;
-  --c-text-2: #6b6355;
-  --c-text-dim: #8f8672;
-  --c-accent: #c04f38;
-  --c-accent-soft: #a83a24;
-  --c-on-accent: #fff8ee;
-  --c-accent-soft-bg: rgba(192, 79, 56, 0.1);
-  --c-wish: #c07a2a;
-  --c-card-border: rgba(192, 79, 56, 0.3);
-  --c-card-glow: rgba(192, 79, 56, 0.1);
-  --c-card-solid: #faf5e9;
-  --c-label-bg: rgba(250, 245, 233, 0.92);
-  --c-glow-core: #c04f38;
-  --c-glow-halo: rgba(192, 79, 56, 0.45);
-  --c-glow-shadow: rgba(192, 79, 56, 0.7);
-  --c-wish-shadow: rgba(192, 122, 42, 0.6);
-  --c-city-glow: rgba(192, 79, 56, 0.45);
-  --c-prov-glow: rgba(192, 79, 56, 0.3);
-  --c-dot-none: #b3a88f;
-  --c-dot-wish: #c07a2a;
-  --c-dot-lit: #c04f38;
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
 }
-
-/* ============ 极光翠（深青绿） ============ */
-[data-theme='aurora'] {
-  --c-bg: #04100e;
-  --c-surface: #081a17;
-  --c-surface-2: #0c231f;
-  --c-line-tint: #d7ece6;
-  --c-text-1: #d7ece6;
-  --c-text-2: #8fb5ac;
-  --c-text-dim: #5f857c;
-  --c-accent: #3ddbb5;
-  --c-accent-soft: #a8f0dc;
-  --c-on-accent: #04211b;
-  --c-accent-soft-bg: rgba(61, 219, 181, 0.12);
-  --c-wish: #e5c04f;
-  --c-card-border: rgba(61, 219, 181, 0.28);
-  --c-card-glow: rgba(61, 219, 181, 0.1);
-  --c-card-solid: #0c231f;
-  --c-label-bg: rgba(8, 26, 23, 0.88);
-  --c-glow-core: #a8f0dc;
-  --c-glow-halo: rgba(61, 219, 181, 0.55);
-  --c-glow-shadow: rgba(61, 219, 181, 0.9);
-  --c-wish-shadow: rgba(229, 192, 79, 0.7);
-  --c-city-glow: rgba(61, 219, 181, 0.55);
-  --c-prov-glow: rgba(61, 219, 181, 0.32);
-  --c-dot-none: #3d6a60;
-  --c-dot-wish: #e5c04f;
-  --c-dot-lit: #3ddbb5;
-}
-
-/*
- * 把组件里使用的 Tailwind 颜色映射到主题变量：
- * 组件无需改动类名，即可整体换肤。
- */
-@theme inline {
-  --color-night-900: var(--c-bg);
-  --color-night-800: var(--c-surface);
-  --color-night-700: var(--c-surface-2);
-  --color-night-600: var(--c-surface-2);
-  --color-glow-300: var(--c-accent-soft);
-  --color-glow-400: var(--c-accent);
-  --color-glow-500: var(--c-accent);
-  --color-wish-400: var(--c-wish);
-  --color-slate-100: var(--c-text-1);
-  --color-slate-200: var(--c-text-1);
-  --color-slate-300: var(--c-text-1);
-  --color-slate-400: var(--c-text-2);
-  --color-slate-500: var(--c-text-dim);
-  --color-slate-600: var(--c-text-dim);
-  /* bg-white/5、border-white/10 等透明度组合随主题取"前景 tint"色 */
-  --color-white: var(--c-line-tint);
-  /* accent 按钮/标签上的文字色（text-night-900） */
-  --color-night-950: var(--c-on-accent);
-  --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
-}
-
-html, body, #app {
-  height: 100%;
-  margin: 0;
-  background-color: var(--c-bg);
-  color: var(--c-text-1);
-  font-family: var(--font-sans);
-  overscroll-behavior: none;
-}
-
-/* 点亮景点的脉冲光晕 */
-@keyframes pulse-glow {
-  0% { transform: scale(0.6); opacity: 0.85; }
-  70% { transform: scale(2.2); opacity: 0; }
-  100% { transform: scale(2.2); opacity: 0; }
-}
-
-/* Leaflet 容器与主题适配 */
-.leaflet-container {
-  background: var(--c-bg);
-  outline: none;
-  font-family: var(--font-sans);
-}
-.leaflet-container ::selection { background: var(--c-accent-soft-bg); }
-
-/* 景点弹窗层级：高于搜索框(1050)与地图角标(1000)，低于城市抽屉(1100)与海报(1300)，
-   避免窄屏下弹窗标题被搜索框遮挡 */
-.leaflet-container .leaflet-popup-pane {
-  z-index: 1060;
-}
-
-/* 自定义弹窗外壳 */
-.attraction-card {
-  background: var(--c-card-solid);
-  border: 1px solid var(--c-card-border);
-  border-radius: 14px;
-  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.35), 0 0 24px var(--c-card-glow);
-  color: var(--c-text-1);
-}
-.attraction-card .leaflet-popup-tip {
-  background: var(--c-card-solid);
-  border: 1px solid var(--c-card-border);
-}
-.leaflet-popup-content-wrapper { background: transparent; box-shadow: none; padding: 0; }
-.leaflet-popup-content { margin: 0; width: 264px !important; line-height: 1.5; }
-.leaflet-popup-close-button {
-  color: var(--c-text-2) !important;
-  top: 6px !important; right: 8px !important;
-  font-size: 20px !important;
-}
-
-/* 景点点亮标记（divIcon） */
-.glow-wrap, .wish-wrap { background: transparent; border: none; }
-
-.glow-dot {
-  position: relative;
-  display: block;
-  width: 16px;
-  height: 16px;
-}
-.glow-dot::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--c-glow-halo) 0%, rgba(0, 0, 0, 0) 70%);
-  animation: pulse-glow 2.4s ease-out infinite;
-}
-.glow-dot i {
-  position: absolute;
-  inset: 5px;
-  border-radius: 50%;
-  background: var(--c-glow-core);
-  box-shadow: 0 0 6px 2px var(--c-glow-shadow);
-}
-
-.wish-flag {
-  display: block;
-  color: var(--c-wish);
-  filter: drop-shadow(0 0 4px var(--c-wish-shadow));
-  transform-origin: 50% 100%;
-  animation: flag-wave 2.6s ease-in-out infinite;
-}
-@keyframes flag-wave {
-  0%, 100% { transform: rotate(-6deg); }
-  50% { transform: rotate(6deg); }
-}
-
-/* 点亮城市的进度角标 */
-.city-label {
-  transform: translate(-50%, 4px);
-  white-space: nowrap;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--c-accent-soft);
-  background: var(--c-label-bg);
-  border: 1px solid var(--c-card-border);
-  box-shadow: 0 0 10px var(--c-card-glow);
-}
-.city-label b { color: var(--c-accent); }
-
-/* 省名标注（常驻） */
-.province-label {
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-  font-size: 12px;
-  letter-spacing: 2px;
-  color: var(--c-text-dim);
-  opacity: 0.85;
-  pointer-events: none;
-  text-shadow: 0 0 4px var(--c-bg), 0 0 4px var(--c-bg);
-}
-
-/* 城市名标注（放大后显示的未点亮城市） */
-.city-name-label {
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-  font-size: 11px;
-  color: var(--c-text-2);
-  opacity: 0.95;
-  pointer-events: none;
-  text-shadow: 0 0 4px var(--c-bg), 0 0 4px var(--c-bg);
-}
-
-/* 点亮区域发光（SVG path） */
-.city-lit { filter: drop-shadow(0 0 8px var(--c-city-glow)); }
-.province-lit { filter: drop-shadow(0 0 5px var(--c-prov-glow)); }

@@ -1,244 +1,187 @@
-import { provinces, cityBoundaries, cityById, attractionById } from '../data'
-import { centroidOfGeometry, shortProvinceName } from './geo'
-import type { ThemePalette } from '../themes'
+import { shortName } from '../data'
+import type { Tile } from '../stores/atlas'
+import type { PhotoOption } from '../types'
+import { INSET_H, INSET_W, insetLandPath, insetSeaPath, MAP_H, MAP_W, provinceRegions, seaPath } from './atlas'
+import { formatDate, today } from './date'
+import { loadPhoto } from './photoLoader'
+import { tintOf } from './photos'
 
 export interface PosterInput {
-  litCityIds: Set<string>
-  litProvinces: Set<string>
-  litAttractionIds: Set<string>
+  wishes: string[]
+  visited: string[]
+  tiles: Map<string, Tile>
+  coverOf: (id: string) => PhotoOption | undefined
 }
 
-const L0 = 73
-const L1 = 136
-const B0 = 18
-const B1 = 54
+const W = 1200
+const M = 70
+const FONT = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif'
 
-const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))
-
-function makeProjector(x: number, y: number, w: number, h: number) {
-  const my0 = mercY(B0)
-  const my1 = mercY(B1)
-  return (lng: number, lat: number): [number, number] => [
-    x + ((lng - L0) / (L1 - L0)) * w,
-    y + ((my1 - mercY(lat)) / (my1 - my0)) * h,
-  ]
-}
-
-function drawGeometry(
-  ctx: CanvasRenderingContext2D,
-  geom: { type: string; coordinates: number[][][] | number[][][][] },
-  project: (lng: number, lat: number) => [number, number],
-) {
-  const polys =
-    geom.type === 'Polygon'
-      ? [geom.coordinates as number[][][]]
-      : (geom.coordinates as number[][][][])
-  ctx.beginPath()
-  for (const poly of polys) {
-    for (const ring of poly) {
-      ring.forEach(([lng, lat], i) => {
-        const [px, py] = project(lng, lat)
-        if (i === 0) ctx.moveTo(px, py)
-        else ctx.lineTo(px, py)
-      })
-      ctx.closePath()
+/** 单张照片最多等 20 秒，失败就用底色，不影响整张海报 */
+function loadImage(photo: PhotoOption): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    const timer = setTimeout(() => resolve(null), 20000)
+    const finish = (v: HTMLImageElement | null) => {
+      clearTimeout(timer)
+      resolve(v)
     }
-  }
+    img.onload = () => finish(img)
+    img.onerror = () => finish(null)
+    void loadPhoto(photo, 500, 1).then((src) => (src ? (img.src = src) : finish(null)))
+  })
 }
 
-export function renderPoster(input: PosterInput, palette: ThemePalette): HTMLCanvasElement {
-  const W = 900
-  const H = 1350
-  const canvas = document.createElement('canvas')
-  canvas.width = W
-  canvas.height = H
-  const ctx = canvas.getContext('2d')!
-
-  // 背景
-  const bg = ctx.createLinearGradient(0, 0, 0, H)
-  bg.addColorStop(0, palette.posterBgTop)
-  bg.addColorStop(0.55, palette.posterBgBottom)
-  bg.addColorStop(1, palette.posterBgBottom)
-  ctx.fillStyle = bg
-  ctx.fillRect(0, 0, W, H)
-
-  // 点缀星光
-  ctx.save()
-  for (let i = 0; i < 90; i++) {
-    const sx = Math.random() * W
-    const sy = Math.random() * H
-    const r = Math.random() * 1.3
-    ctx.globalAlpha = 0.15 + Math.random() * 0.5
-    ctx.fillStyle = palette.posterStar
-    ctx.beginPath()
-    ctx.arc(sx, sy, r, 0, Math.PI * 2)
-    ctx.fill()
+/** 把地名排成多行；超出行数时末尾写“等 N 处” */
+function flow(ctx: CanvasRenderingContext2D, ids: string[], width: number, gap: number, maxLines: number) {
+  const names = ids.map(shortName)
+  const lines: string[][] = [[]]
+  let x = 0
+  for (const [i, name] of names.entries()) {
+    const w = ctx.measureText(name).width
+    const last = lines.length === maxLines
+    const reserve = last && i < names.length - 1 ? ctx.measureText('等 000 处').width + gap : 0
+    if (x > 0 && x + w + reserve > width) {
+      if (last) {
+        lines[lines.length - 1].push(`等 ${names.length} 处`)
+        break
+      }
+      lines.push([])
+      x = 0
+    }
+    lines[lines.length - 1].push(name)
+    x += w + gap
   }
-  ctx.restore()
+  return lines
+}
 
-  // 标题
-  ctx.textAlign = 'center'
-  ctx.fillStyle = palette.litStroke
-  ctx.font = 'bold 44px "PingFang SC", "Microsoft YaHei", sans-serif'
-  ctx.shadowColor = palette.cityLitShadow
-  ctx.shadowBlur = 24
-  ctx.fillText('我的旅游心愿地图', W / 2, 108)
-  ctx.shadowBlur = 0
-  ctx.fillStyle = palette.posterTextDim
-  ctx.font = '16px "PingFang SC", sans-serif'
-  ctx.fillText(
-    new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }),
-    W / 2,
-    142,
+export async function renderPoster({ wishes, visited, tiles, coverOf }: PosterInput): Promise<HTMLCanvasElement> {
+  const been = new Set(visited)
+  const images = new Map<string, HTMLImageElement | null>()
+  await Promise.all(
+    [...tiles].map(async ([name, tile]) => {
+      const cover = coverOf(tile.attractionId)
+      images.set(name, cover ? await loadImage(cover) : null)
+    }),
   )
 
-  // 地图区域（等比：经度用弧度跨度与墨卡托纬度跨度比较）
-  const mapX = 40
-  const mapY = 180
-  const mapW = W - 80
-  const mapH = 760
-  const lonSpan = ((L1 - L0) * Math.PI) / 180
-  const latSpan = mercY(B1) - mercY(B0)
-  const geoAspect = lonSpan / latSpan
-  let dw = mapW
-  let dh = dw / geoAspect
-  if (dh > mapH) {
-    dh = mapH
-    dw = dh * geoAspect
-  }
-  const ox = mapX + (mapW - dw) / 2
-  const oy = mapY + (mapH - dh) / 2
-  const project = makeProjector(ox, oy, dw, dh)
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')!
+  const nameFont = `600 34px ${FONT}`
+  ctx.font = nameFont
+  const groups = [
+    { title: `想去 ${wishes.length} 个地方`, lines: wishes.length ? flow(ctx, wishes, W - M * 2, 30, 5) : [], mark: false },
+    { title: `去过 ${visited.length} 个地方`, lines: visited.length ? flow(ctx, visited, W - M * 2, 30, 4) : [], mark: true },
+  ].filter((g) => g.lines.length)
 
-  // 省底图
-  for (const p of provinces) {
-    drawGeometry(ctx, p.geometry, project)
-    ctx.fillStyle = palette.provinceFill
-    ctx.fill()
-    ctx.strokeStyle = litProvinceOf(p.adcode, input) ? palette.provinceStrokeLit : palette.provinceStroke
-    ctx.lineWidth = litProvinceOf(p.adcode, input) ? 1.3 : 0.7
-    ctx.stroke()
-  }
+  const k = (W - M * 2) / MAP_W
+  const mapTop = 230
+  const listTop = mapTop + MAP_H * k + 50
+  const H = Math.max(1500, listTop + groups.reduce((h, g) => h + 56 + g.lines.length * 56 + 34, 0) + 60)
+  canvas.width = W
+  canvas.height = H
 
-  // 省名标注
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = '#111'
+  ctx.font = `600 96px ${FONT}`
+  ctx.fillText('我的心愿地图', M - 6, 160)
+  ctx.font = `400 26px ${FONT}`
+  ctx.textAlign = 'right'
+  ctx.fillText(formatDate(today()), W - M, 158)
+  ctx.textAlign = 'left'
+
   ctx.save()
-  ctx.fillStyle = palette.posterTextDim
-  ctx.globalAlpha = 0.75
-  ctx.font = '11px "PingFang SC", sans-serif'
-  for (const p of provinces) {
-    const [lng, lat] = centroidOfGeometry(p.geometry)
-    const [px, py] = project(lng, lat)
-    ctx.fillText(shortProvinceName(p.name), px, py + 4)
-  }
-  ctx.restore()
-
-  // 点亮城市
-  ctx.save()
-  ctx.shadowColor = palette.cityLitShadow
-  ctx.shadowBlur = 18
-  for (const cityId of input.litCityIds) {
-    const city = cityById.get(cityId)
-    if (!city) continue
-    const geom = cityBoundaries[city.adcode]
-    if (!geom) continue
-    drawGeometry(ctx, geom, project)
-    ctx.fillStyle = palette.cityLitFill
-    ctx.fill()
-    ctx.strokeStyle = palette.cityLitStroke
+  ctx.translate(M, mapTop)
+  ctx.scale(k, k)
+  ctx.lineJoin = 'round'
+  for (const p of provinceRegions) {
+    const path = new Path2D(p.d)
+    ctx.fillStyle = '#e3e8ea'
+    ctx.fill(path)
+    ctx.strokeStyle = '#fff'
     ctx.lineWidth = 1.4
-    ctx.stroke()
+    ctx.stroke(path)
   }
-  ctx.restore()
-
-  // 点亮景点
+  // 断续线的南段在附图里，主图只画到地图下沿
   ctx.save()
-  ctx.shadowColor = palette.cityLitShadow
-  ctx.shadowBlur = 8
-  ctx.fillStyle = palette.litFill
-  for (const aId of input.litAttractionIds) {
-    const a = attractionById.get(aId)
-    if (!a) continue
-    const [px, py] = project(a.lng, a.lat)
-    ctx.beginPath()
-    ctx.arc(px, py, 2.6, 0, Math.PI * 2)
-    ctx.fill()
+  ctx.beginPath()
+  ctx.rect(0, 0, MAP_W, MAP_H)
+  ctx.clip()
+  ctx.fillStyle = '#b4bdc2'
+  ctx.fill(new Path2D(seaPath))
+  ctx.restore()
+  const filled = provinceRegions
+    .filter((p) => tiles.has(p.name))
+    .sort((a, b) => Number(been.has(tiles.get(a.name)!.attractionId)) - Number(been.has(tiles.get(b.name)!.attractionId)))
+  for (const p of filled) {
+    const id = tiles.get(p.name)!.attractionId
+    const path = new Path2D(p.d)
+    const img = images.get(p.name)
+    ctx.save()
+    ctx.clip(path)
+    ctx.fillStyle = tintOf(id)
+    ctx.fill(path)
+    if (img) {
+      const [x0, y0, x1, y1] = p.box
+      const s = Math.max((x1 - x0) / img.width, (y1 - y0) / img.height)
+      ctx.drawImage(img, (x0 + x1 - img.width * s) / 2, (y0 + y1 - img.height * s) / 2, img.width * s, img.height * s)
+    }
+    ctx.restore()
+    ctx.strokeStyle = been.has(id) ? '#ffd800' : '#fff'
+    ctx.lineWidth = been.has(id) ? 3.4 : 2
+    ctx.stroke(path)
   }
+  ctx.translate(914, MAP_H - 118)
+  ctx.scale(0.76, 0.76)
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, 0, INSET_W, INSET_H)
+  ctx.clip()
+  ctx.fillStyle = '#e3e8ea'
+  ctx.fill(new Path2D(insetLandPath))
+  ctx.fillStyle = '#7d888e'
+  ctx.strokeStyle = '#7d888e'
+  ctx.lineWidth = 0.9
+  ctx.fill(new Path2D(insetSeaPath))
+  ctx.stroke(new Path2D(insetSeaPath))
+  ctx.restore()
+  ctx.strokeStyle = '#7d888e'
+  ctx.lineWidth = 1.2
+  ctx.strokeRect(0, 0, INSET_W, INSET_H)
+  ctx.fillStyle = '#565d63'
+  ctx.font = `400 12px ${FONT}`
+  ctx.textAlign = 'right'
+  ctx.fillText('南海诸岛', INSET_W - 6, INSET_H - 7)
   ctx.restore()
 
-  // 统计区
-  const stats = [
-    { label: '点亮景点', value: input.litAttractionIds.size },
-    { label: '点亮城市', value: input.litCityIds.size },
-    { label: '走过省份', value: input.litProvinces.size },
-  ]
-  const cardY = 1010
-  const cardW = W - 120
-  const cardH = 200
-  const card = ctx.createLinearGradient(0, cardY, 0, cardY + cardH)
-  card.addColorStop(0, palette.posterStatFrom)
-  card.addColorStop(1, palette.posterStatTo)
-  ctx.fillStyle = card
-  roundRect(ctx, 60, cardY, cardW, cardH, 20)
-  ctx.fill()
-  ctx.strokeStyle = palette.posterStatBorder
-  ctx.lineWidth = 1
-  ctx.stroke()
-
-  const colW = cardW / stats.length
-  stats.forEach((s, i) => {
-    const cx = 60 + colW * i + colW / 2
-    ctx.fillStyle = palette.litStroke
-    ctx.font = 'bold 58px "PingFang SC", sans-serif'
-    ctx.fillText(String(s.value), cx, cardY + 92)
-    ctx.fillStyle = palette.posterTextDim
-    ctx.font = '15px "PingFang SC", sans-serif'
-    ctx.fillText(s.label, cx, cardY + 128)
-    if (i > 0) {
-      ctx.strokeStyle = palette.posterDivider
-      ctx.beginPath()
-      ctx.moveTo(60 + colW * i, cardY + 40)
-      ctx.lineTo(60 + colW * i, cardY + cardH - 40)
-      ctx.stroke()
+  let y = listTop
+  for (const g of groups) {
+    ctx.fillStyle = '#565d63'
+    ctx.font = `400 26px ${FONT}`
+    ctx.fillText(g.title, M, y + 26)
+    y += 56
+    ctx.font = nameFont
+    for (const line of g.lines) {
+      let x = M
+      for (const name of line) {
+        const w = ctx.measureText(name).width
+        if (g.mark) {
+          ctx.fillStyle = '#ffd800'
+          ctx.fillRect(x - 4, y + 24, w + 8, 14)
+        }
+        ctx.fillStyle = '#111'
+        ctx.fillText(name, x, y + 34)
+        x += w + 30
+      }
+      y += 56
     }
-  })
-
-  // 落款
-  ctx.fillStyle = palette.posterTextDim
-  ctx.font = '14px "PingFang SC", sans-serif'
-  ctx.fillText('每一盏灯，都是一段旅程 · 旅游心愿地图', W / 2, 1290)
-
+    y += 34
+  }
+  if (!groups.length) {
+    ctx.fillStyle = '#111'
+    ctx.font = nameFont
+    ctx.fillText('还没有心愿，第一站想去哪里？', M, y + 34)
+  }
   return canvas
-}
-
-function litProvinceOf(adcode: number, input: PosterInput): boolean {
-  // 省界点亮由城市反推：这里依赖调用方按省预着色，直接查省名映射
-  const province = PROVINCE_OF_ADCODE[adcode]
-  return province ? input.litProvinces.has(province) : false
-}
-
-const PROVINCE_OF_ADCODE: Record<number, string> = {
-  110000: '北京', 120000: '天津', 130000: '河北', 140000: '山西', 150000: '内蒙古',
-  210000: '辽宁', 220000: '吉林', 230000: '黑龙江', 310000: '上海', 320000: '江苏',
-  330000: '浙江', 340000: '安徽', 350000: '福建', 360000: '江西', 370000: '山东',
-  410000: '河南', 420000: '湖北', 430000: '湖南', 440000: '广东', 450000: '广西',
-  460000: '海南', 500000: '重庆', 510000: '四川', 520000: '贵州', 530000: '云南',
-  540000: '西藏', 610000: '陕西', 620000: '甘肃', 630000: '青海', 640000: '宁夏',
-  650000: '新疆',
-}
-
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  ctx.beginPath()
-  ctx.moveTo(x + r, y)
-  ctx.arcTo(x + w, y, x + w, y + h, r)
-  ctx.arcTo(x + w, y + h, x, y + h, r)
-  ctx.arcTo(x, y + h, x, y, r)
-  ctx.arcTo(x, y, x + w, y, r)
-  ctx.closePath()
 }

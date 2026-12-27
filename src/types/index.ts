@@ -54,14 +54,22 @@ export interface TravelRecord {
 /** 景点的用户状态：none（未点亮）/ wish（心愿）/ lit（点亮） */
 export type AttractionStatus = 'none' | 'wish' | 'lit'
 
-export interface CityProgress {
-  cityId: string
-  total: number
-  lit: number
+/** 用户为景点选的封面 */
+export interface PhotoCover {
+  attractionId: string
+  /** PhotoOption.key */
+  key: string
 }
 
-export interface ProvinceProgress {
-  province: string
-  totalCities: number
-  litCities: number
+/** 直接记下的“去过这个城市”，不需要对应某个景点 */
+export interface CityMark {
+  cityId: string
+  createdAt: number
+}
+
+/** 一张可作封面的照片：自己拍的，或来自 Wikimedia Commons */
+export interface PhotoOption {
+  key: string
+  url: string
+  mine: boolean
 }

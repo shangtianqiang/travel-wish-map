@@ -60,7 +60,7 @@
     { "id": "kunming", "name": "昆明", "province": "云南", "adcode": 530100, "center": [102.833, 24.881] },
     { "id": "lijiang", "name": "丽江", "province": "云南", "adcode": 530700, "center": [100.233, 26.872] },
     { "id": "dali", "name": "大理", "province": "云南", "adcode": 532900, "center": [100.226, 25.603] },
-    { "id": "xishuangbanna", "name": "西双版纳", "province": "云南", "adcode": 532801, "center": [100.798, 22.002] },
+    { "id": "xishuangbanna", "name": "西双版纳", "province": "云南", "adcode": 532800, "center": [100.798, 22.002] },
     { "id": "lhasa", "name": "拉萨", "province": "西藏", "adcode": 540100, "center": [91.111, 29.970] },
     { "id": "nyingchi", "name": "林芝", "province": "西藏", "adcode": 540400, "center": [94.362, 29.649] },
     { "id": "xian", "name": "西安", "province": "陕西", "adcode": 610100, "center": [108.940, 34.341] },

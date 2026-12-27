@@ -25,7 +25,7 @@ const inner = computed(() => ICON_PATHS[props.name])
     :stroke-width="strokeWidth"
     stroke-linecap="round"
     stroke-linejoin="round"
-    class="inline-block shrink-0 align-[-0.15em]"
+    style="flex: none"
     aria-hidden="true"
     v-html="inner"
   />
